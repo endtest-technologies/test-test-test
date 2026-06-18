@@ -1,0 +1,56 @@
+name: Run Endtest tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      label:
+        description: Endtest label to run
+        required: true
+        default: Critical
+        type: string
+
+jobs:
+  endtest:
+    name: Endtest functional tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Run Endtest tests
+        id: endtest
+        uses: endtest-technologies/github-run-tests-action@v1.10
+        with:
+          app_id: ${{ secrets.ENDTEST_APP_ID }}
+          app_code: ${{ secrets.ENDTEST_APP_CODE }}
+          api_request: >-
+            https://app.endtest.io/api.php?action=runWeb&appId=${{ secrets.ENDTEST_APP_ID }}&appCode=${{ secrets.ENDTEST_APP_CODE }}&label=${{ inputs.label }}&platform=windows&os=windows11&browser=chrome&browserVersion=latest&resolution=1280x1024&geolocation=sanfrancisco&cases=all&notes=
+          number_of_loops: 60
+          results_format: json-light
+          fail_build: true
+
+      - name: Show Endtest results
+        if: always()
+        env:
+          EXECUTION_COUNT: ${{ steps.endtest.outputs.execution_count }}
+          TEST_SUITE_NAMES: ${{ steps.endtest.outputs.test_suite_name }}
+          TEST_CASES: ${{ steps.endtest.outputs.test_cases }}
+          PASSED: ${{ steps.endtest.outputs.passed }}
+          FAILED: ${{ steps.endtest.outputs.failed }}
+          ERRORS: ${{ steps.endtest.outputs.errors }}
+          FAILED_TEST_CASES: ${{ steps.endtest.outputs.failed_test_cases }}
+          HASHES: ${{ steps.endtest.outputs.hashes }}
+          RESULT_URLS: ${{ steps.endtest.outputs.result_urls }}
+          TEST_EXECUTIONS: ${{ steps.endtest.outputs.test_executions }}
+        run: |
+          echo "Executions: $EXECUTION_COUNT"
+          echo "Test suites: $TEST_SUITE_NAMES"
+          echo "Test cases: $TEST_CASES"
+          echo "Passed assertions: $PASSED"
+          echo "Failed assertions: $FAILED"
+          echo "Errors: $ERRORS"
+          echo "Failed test cases: $FAILED_TEST_CASES"
+          echo "Hashes: $HASHES"
+          echo "Result URLs: $RESULT_URLS"
+
+          if [ -n "$TEST_EXECUTIONS" ]; then
+            echo "$TEST_EXECUTIONS" | jq
+          fi
